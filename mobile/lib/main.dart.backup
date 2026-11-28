@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const AgriMarkApp());
+
+class AgriMarkApp extends StatelessWidget {
+  const AgriMarkApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'AgriMark',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2E7D32),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF6F8F4),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          foregroundColor: Color(0xFF1B3A1D),
+        ),
+      ),
+      home: const MainShell(),
+    );
+  }
+}
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+
+  final _pages = const [
+    HomePage(),
+    Center(child: Text('Oda zangu')),
+    Center(child: Text('Ujumbe')),
+    Center(child: Text('Wasifu')),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(child: _pages[_index]),
+      floatingActionButton: _index == 0
+          ? FloatingActionButton.extended(
+              onPressed: () {},
+              icon: const Icon(Icons.add),
+              label: const Text('Weka zao'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Soko'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Oda'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Ujumbe'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Wasifu'),
+        ],
+      ),
+    );
+  }
+}
+
+class Crop {
+  final String name, farmer, location, unit;
+  final int price;
+  final IconData icon;
+  const Crop(this.name, this.farmer, this.location, this.price, this.unit, this.icon);
+}
+
+const _crops = [
+  Crop('Mahindi', 'Juma Mussa', 'Morogoro', 900, 'kg', Icons.grass),
+  Crop('Nyanya', 'Amina Salum', 'Iringa', 1500, 'kg', Icons.local_florist),
+  Crop('Vitunguu', 'Peter Mwakyusa', 'Mbeya', 2200, 'kg', Icons.spa),
+  Crop('Ndizi', 'Neema Joseph', 'Kagera', 12000, 'mkungu', Icons.eco),
+  Crop('Mchele', 'Hassan Ally', 'Mwanza', 2800, 'kg', Icons.rice_bowl),
+];
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _categories = ['Zote', 'Nafaka', 'Mboga', 'Matunda', 'Mizizi'];
+  int _selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      children: [
+        Text('Karibu 👋', style: Theme.of(context).textTheme.bodyMedium),
+        Text('Soko la Mazao',
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold, color: const Color(0xFF1B3A1D))),
+        const SizedBox(height: 16),
+        SearchBar(
+          hintText: 'Tafuta zao, mkulima au mkoa...',
+          leading: const Icon(Icons.search),
+          elevation: const WidgetStatePropertyAll(0),
+          backgroundColor: const WidgetStatePropertyAll(Colors.white),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              colors: [scheme.primary, const Color(0xFF66BB6A)],
+            ),
+          ),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nunua moja kwa moja\nkutoka kwa mkulima',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 6),
+                    Text('Bei nzuri, hakuna dalali.',
+                        style: TextStyle(color: Colors.white70)),
+                  ],
+                ),
+              ),
+              Icon(Icons.agriculture, size: 64, color: Colors.white.withOpacity(0.9)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _categories.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => ChoiceChip(
+              label: Text(_categories[i]),
+              selected: _selected == i,
+              onSelected: (_) => setState(() => _selected = i),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Mazao yaliyopo',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        ..._crops.map((c) => CropCard(crop: c)),
+      ],
+    );
+  }
+}
+
+class CropCard extends StatelessWidget {
+  final Crop crop;
+  const CropCard({super.key, required this.crop});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: scheme.primaryContainer,
+              child: Icon(crop.icon, color: scheme.primary, size: 30),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(crop.name,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(crop.farmer, style: TextStyle(color: Colors.grey[700])),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    Icon(Icons.location_on, size: 14, color: Colors.grey[600]),
+                    const SizedBox(width: 2),
+                    Text(crop.location, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                  ]),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('TSh ${crop.price}',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: scheme.primary)),
+                Text('kwa ${crop.unit}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                const SizedBox(height: 6),
+                FilledButton.tonal(
+                  onPressed: () {},
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  child: const Text('Nunua'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
