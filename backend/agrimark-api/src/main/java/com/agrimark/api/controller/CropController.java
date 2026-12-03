@@ -1,9 +1,7 @@
-
 package com.agrimark.api.controller;
 
 import com.agrimark.api.entity.Crop;
-import com.agrimark.api.repository.CropRepository;
-
+import com.agrimark.api.service.CropService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -15,30 +13,43 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class CropController {
 
-    private final CropRepository cropRepository;
+    private final CropService cropService;
 
-    public CropController(CropRepository cropRepository) {
-        this.cropRepository = cropRepository;
+    public CropController(CropService cropService) {
+        this.cropService = cropService;
     }
 
-    // Add a new crop
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Crop addCrop(@Valid @RequestBody Crop crop) {
-        return cropRepository.save(crop);
+        return cropService.addCrop(crop);
     }
 
-    // Get all crops
+    @GetMapping("/search")
+    public List<Crop> searchCrops(@RequestParam String keyword) {
+        return cropService.searchCrops(keyword);
+    }
+
     @GetMapping
     public List<Crop> getAllCrops() {
-        return cropRepository.findAll();
+        return cropService.getAllCrops();
     }
 
-    // Get crop by ID
     @GetMapping("/{id}")
     public Crop getCropById(@PathVariable Long id) {
-        return cropRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Crop not found with ID: " + id));
+        return cropService.getCropById(id);
+    }
+
+    @PutMapping("/{id}")
+    public Crop updateCrop(
+            @PathVariable Long id,
+            @Valid @RequestBody Crop updatedCrop) {
+        return cropService.updateCrop(id, updatedCrop);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCrop(@PathVariable Long id) {
+        cropService.deleteCrop(id);
     }
 }

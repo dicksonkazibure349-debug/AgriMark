@@ -2,6 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'screens/add_crop_screen.dart';
 import 'services/crop_service.dart';
+import 'services/auth_service.dart';
+import 'screens/auth/login_screen.dart';
+import 'services/profile_service.dart';
 
 void main() => runApp(const AgriMarkApp());
 
@@ -24,7 +27,7 @@ class AgriMarkApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: green),
         fontFamily: 'Roboto',
       ),
-      home: const MainShell(),
+      home: const AuthGate(),
     );
   }
 }
@@ -122,7 +125,9 @@ String cropCategory(String name) {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final VoidCallback onLogout;
+
+  const MainShell({super.key, required this.onLogout});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -215,10 +220,7 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.chat_bubble_outline,
         );
       case 3:
-        return const PlaceholderPage(
-          title: 'Wasifu Wangu',
-          icon: Icons.person_outline,
-        );
+        return ProfilePage(onLogout: widget.onLogout);
       default:
         return HomePage(crops: _crops);
     }
@@ -619,6 +621,220 @@ class CropCard extends StatelessWidget {
   }
 }
 
+
+class ProfilePage extends StatefulWidget {
+  final VoidCallback onLogout;
+
+  const ProfilePage({super.key, required this.onLogout});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  Map<String, dynamic>? user;
+  bool loading = true;
+  bool saving = false;
+  bool editing = false;
+
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _locationController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final data = await AuthService().getUser();
+    if (!mounted) return;
+
+    setState(() {
+      user = data;
+      _nameController.text = data?['fullName'] ?? '';
+      _phoneController.text = data?['phoneNumber'] ?? '';
+      _locationController.text = data?['location'] ?? '';
+      loading = false;
+    });
+  }
+
+  Future<void> _saveProfile() async {
+    if (_nameController.text.trim().length < 2 ||
+        _phoneController.text.trim().length < 7 ||
+        _locationController.text.trim().length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tafadhali jaza taarifa zote kwa usahihi.')),
+      );
+      return;
+    }
+
+    setState(() => saving = true);
+
+    try {
+      final updated = await ProfileService().updateProfile(
+        fullName: _nameController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        location: _locationController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        user = updated;
+        editing = false;
+        saving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Taarifa zako zimehifadhiwa kikamilifu.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Imeshindikana: $e')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          const SizedBox(height: 20),
+          const CircleAvatar(
+            radius: 48,
+            backgroundColor: green,
+            child: Icon(Icons.person, size: 55, color: Colors.white),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            user?['fullName'] ?? 'Mtumiaji wa AgriMark',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 25),
+          if (editing) ...[
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Jina Kamili',
+                prefixIcon: Icon(Icons.person_outline),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Namba ya Simu',
+                prefixIcon: Icon(Icons.phone_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _locationController,
+              decoration: const InputDecoration(
+                labelText: 'Mahali',
+                prefixIcon: Icon(Icons.location_on_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _profileInfo(Icons.email_outlined, 'Barua Pepe', user?['email']),
+            const SizedBox(height: 15),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: saving ? null : _saveProfile,
+                icon: saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(saving ? 'Inahifadhi...' : 'Hifadhi Mabadiliko'),
+              ),
+            ),
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () {
+                      setState(() {
+                        editing = false;
+                        _nameController.text = user?['fullName'] ?? '';
+                        _phoneController.text = user?['phoneNumber'] ?? '';
+                        _locationController.text = user?['location'] ?? '';
+                      });
+                    },
+              child: const Text('Ghairi'),
+            ),
+          ] else ...[
+            _profileInfo(Icons.person_outline, 'Jina Kamili', user?['fullName']),
+            _profileInfo(Icons.phone_outlined, 'Namba ya Simu', user?['phoneNumber']),
+            _profileInfo(Icons.email_outlined, 'Barua Pepe', user?['email']),
+            _profileInfo(Icons.location_on_outlined, 'Mahali', user?['location']),
+            const SizedBox(height: 15),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => setState(() => editing = true),
+                icon: const Icon(Icons.edit),
+                label: const Text('Hariri Taarifa'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 15),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: widget.onLogout,
+              icon: const Icon(Icons.logout),
+              label: const Text('Toka kwenye Akaunti'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileInfo(IconData icon, String title, dynamic value) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon, color: green),
+        title: Text(title),
+        subtitle: Text(
+          value?.toString().isNotEmpty == true
+              ? value.toString()
+              : 'Haijawekwa',
+        ),
+      ),
+    );
+  }
+}
+
 class PlaceholderPage extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -649,5 +865,60 @@ class PlaceholderPage extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _checking = true;
+  bool _authenticated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    final token = await AuthService().getToken();
+    if (!mounted) return;
+
+    setState(() {
+      _authenticated = token != null && token.isNotEmpty;
+      _checking = false;
+    });
+  }
+
+  void _onLoginSuccess() {
+    setState(() => _authenticated = true);
+  }
+
+  void _onLogout() {
+    AuthService().logout().then((_) {
+      if (!mounted) return;
+      setState(() => _authenticated = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_checking) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!_authenticated) {
+      return LoginScreen(onLoginSuccess: _onLoginSuccess);
+    }
+
+    return MainShell(onLogout: _onLogout);
   }
 }
